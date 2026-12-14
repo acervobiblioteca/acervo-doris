@@ -3,11 +3,141 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Acervo Dóris (CDDir) — Consulta ao Catálogo Jurídico</title>
+  <title>Acervo Dóris — Consulta ao Catálogo</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     .doris-header {
-      background: linear-gradient(135deg, #065f46 0%, #064e3b 100%);
+      background: linear-gradient(135deg, #065f46 0%, #022c22 100%);
+    }
+
+    /* EFEITO 3D FLUTUANTE + ZOOM DE APROXIMAÇÃO NAS CAPAS */
+    @keyframes capaFlutuarEixo {
+      0%, 100% {
+        transform: perspective(420px) rotateX(3deg) rotateY(-5deg) translateY(0px);
+      }
+      50% {
+        transform: perspective(420px) rotateX(-3.5deg) rotateY(5.5deg) translateY(-3px);
+      }
+    }
+
+    .capa-3d-slot {
+      position: relative;
+      perspective: 520px;
+      transform-style: preserve-3d;
+      cursor: zoom-in;
+      user-select: none;
+    }
+
+    .capa-3d-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 0.5rem;
+      transform-style: preserve-3d;
+      will-change: transform, box-shadow;
+      animation: capaFlutuarEixo 4.6s ease-in-out infinite;
+      box-shadow: 0 5px 12px -3px rgba(15, 23, 42, 0.24), 0 2px 4px -1px rgba(15, 23, 42, 0.12);
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, border-color 0.2s ease;
+    }
+
+    .capa-3d-slot::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 0.5rem;
+      pointer-events: none;
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.04) 48%, rgba(15, 23, 42, 0.12) 100%);
+      opacity: 0.75;
+      transition: opacity 0.2s ease;
+    }
+
+    .capa-3d-slot:hover .capa-3d-img {
+      animation-play-state: paused;
+      box-shadow: 0 12px 24px -4px rgba(15, 23, 42, 0.35), 0 4px 10px -2px rgba(15, 23, 42, 0.2);
+    }
+
+    /* Portal de Zoom Magnético Flutuante ao passar o cursor */
+    #capaHoverZoomPortal {
+      position: fixed;
+      z-index: 70;
+      pointer-events: none;
+      width: 164px;
+      height: 226px;
+      border-radius: 14px;
+      overflow: hidden;
+      background: #ffffff;
+      border: 2px solid rgba(255, 255, 255, 0.92);
+      box-shadow:
+        0 26px 50px -10px rgba(15, 23, 42, 0.48),
+        0 12px 22px -6px rgba(15, 23, 42, 0.28),
+        0 0 0 1px rgba(15, 23, 42, 0.08);
+      opacity: 0;
+      transform: perspective(760px) scale(0.42) translateY(10px);
+      transform-origin: center center;
+      transition: opacity 0.18s cubic-bezier(0.22, 1, 0.36, 1), transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform, opacity, left, top;
+    }
+
+    #capaHoverZoomPortal.ativo {
+      opacity: 1;
+    }
+
+    #capaHoverZoomPortal img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    #capaHoverZoomPortal .capa-zoom-brilho {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(circle at var(--mx, 30%) var(--my, 25%), rgba(255, 255, 255, 0.38), rgba(255, 255, 255, 0) 62%);
+    }
+
+    #capaHoverZoomPortal .capa-zoom-legenda {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      padding: 20px 9px 7px;
+      background: linear-gradient(to top, rgba(15, 23, 42, 0.88) 0%, rgba(15, 23, 42, 0.52) 65%, transparent 100%);
+      color: #ffffff;
+      font-size: 10px;
+      line-height: 1.25;
+      font-weight: 700;
+    }
+
+    /* Cartão Flutuante Ampliado ao Clicar/Tocar */
+    @keyframes capaCartaoModalFlutuar {
+      0%, 100% {
+        transform: perspective(900px) rotateX(2deg) rotateY(-3.5deg) translateY(0px);
+      }
+      50% {
+        transform: perspective(900px) rotateX(-2.5deg) rotateY(3.5deg) translateY(-6px);
+      }
+    }
+
+    .capa-modal-cartao-3d {
+      transform-style: preserve-3d;
+      will-change: transform;
+      animation: capaCartaoModalFlutuar 5.2s ease-in-out infinite;
+      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+      box-shadow:
+        0 32px 64px -12px rgba(0, 0, 0, 0.65),
+        0 14px 28px -8px rgba(0, 0, 0, 0.45),
+        0 0 0 2px rgba(255, 255, 255, 0.22);
+    }
+
+    .capa-modal-cartao-3d.interagindo {
+      animation-play-state: paused;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .capa-3d-img, .capa-modal-cartao-3d {
+        animation: none !important;
+      }
     }
   </style>
 </head>
@@ -17,12 +147,12 @@
   <header class="doris-header text-white shadow-lg sticky top-0 z-30">
     <div class="max-w-7xl mx-auto px-4 py-3.5 flex items-center justify-between gap-3">
       <div class="flex items-center gap-3">
-        <div class="w-11 h-10 rounded-xl bg-white/15 backdrop-blur flex items-center justify-center font-black text-xs tracking-wider border border-white/20 flex-shrink-0">
-          CDDir
+        <div class="px-2.5 h-10 rounded-xl bg-white/15 backdrop-blur flex items-center justify-center font-black text-xs tracking-wider border border-white/20 flex-shrink-0">
+          DÓRIS
         </div>
         <div>
-          <h1 class="text-base sm:text-lg font-black tracking-tight leading-tight">Acervo Jurídico — Dóris (CDDir)</h1>
-          <p class="text-[11px] text-emerald-100/90 font-medium">Classificação Decimal de Direito • Dóris de Queiroz Carvalho</p>
+          <h1 class="text-base sm:text-lg font-black tracking-tight leading-tight">Acervo Bibliográfico — Dóris</h1>
+          <p class="text-[11px] text-emerald-100/90 font-medium">Consulta ao Catálogo • Classificação Decimal Universal (CDU)</p>
         </div>
       </div>
 
@@ -38,56 +168,65 @@
 
     <section class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 space-y-3">
       <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+        <!-- Campo de Busca -->
         <div class="md:col-span-8 relative">
           <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
-          <input type="text" id="campoBusca" oninput="aplicarFiltros()" placeholder="Buscar por título, autor, notação CDDir (ex: 341.27 B823) ou assunto..." class="w-full pl-10 pr-9 py-2.5 text-xs rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-700 focus:border-transparent">
+          <input type="text" id="campoBusca" oninput="aplicarFiltros()" placeholder="Buscar por título, autor, notação (ex: 821.134.3), tombo ou assunto..." class="w-full pl-10 pr-9 py-2.5 text-xs rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-800 focus:border-transparent">
           <button type="button" id="btnLimparBusca" onclick="limparCampoBusca()" title="Limpar busca" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 font-bold text-xs">
             ✕
           </button>
         </div>
 
+        <!-- Ordenação -->
         <div class="md:col-span-4">
-          <select id="selectOrdenacao" onchange="aplicarFiltros()" class="w-full px-3 py-2.5 text-xs font-semibold rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-700">
+          <select id="selectOrdenacao" onchange="aplicarFiltros()" class="w-full px-3 py-2.5 text-xs font-semibold rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-800">
             <option value="RECENTES">Mais Recentes (Últimos Catalogados)</option>
-            <option value="NOTACAO_ASC">Notação CDDir (Crescente)</option>
+            <option value="NOTACAO_ASC">Notação (Crescente)</option>
             <option value="TITULO_ASC">Título (A → Z)</option>
             <option value="AUTOR_ASC">Autor (A → Z)</option>
           </select>
         </div>
       </div>
 
+      <!-- Pílulas de Filtro por Classe Principal -->
       <div class="pt-2 border-t border-slate-100">
         <div class="flex items-center justify-between mb-2">
-          <span class="text-[11px] font-extrabold text-slate-600 uppercase tracking-wider">Filtrar por Ramo do Direito (CDDir):</span>
+          <span class="text-[11px] font-extrabold text-slate-600 uppercase tracking-wider">Filtrar por Classe Principal (CDU):</span>
           <span id="resumoContagem" class="text-[11px] font-bold text-slate-500">Carregando acervo...</span>
         </div>
         <div id="containerFiltrosClasse" class="flex flex-wrap gap-1.5"></div>
       </div>
     </section>
 
+    <!-- BANNER "VOCÊ QUIS DIZER..." / AVISO DE OUTRAS CLASSES -->
     <div id="bannerSugestao" class="hidden bg-amber-50 border border-amber-300 px-4 py-3 rounded-2xl flex flex-wrap items-center justify-between gap-2 text-xs shadow-sm"></div>
 
+    <!-- ESTADO DE CARREGAMENTO / ERRO -->
     <div id="statusCarregamento" class="bg-white p-10 rounded-2xl border border-slate-200 text-center space-y-2">
-      <div class="w-9 h-9 border-4 border-emerald-700 border-t-transparent rounded-full animate-spin mx-auto"></div>
-      <p class="text-xs font-bold text-slate-700">Sincronizando catálogo jurídico com a planilha CDDir...</p>
+      <div class="w-9 h-9 border-4 border-emerald-800 border-t-transparent rounded-full animate-spin mx-auto"></div>
+      <p class="text-xs font-bold text-slate-700">Sincronizando catálogo do Acervo Dóris...</p>
     </div>
 
+    <!-- GRADE DE LIVROS -->
     <section id="gridAcervo" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"></section>
 
+    <!-- ESTADO VAZIO -->
     <div id="estadoVazio" class="hidden bg-white p-10 rounded-2xl border border-slate-200 text-center space-y-2">
-      <p class="text-sm font-bold text-slate-700">Nenhuma obra jurídica encontrada com esses filtros.</p>
-      <p class="text-xs text-slate-500">Tente limpar a busca ou selecionar "Todas".</p>
+      <p class="text-sm font-bold text-slate-700">Nenhuma obra encontrada com esses filtros.</p>
+      <p id="textoAuxiliarVazio" class="text-xs text-slate-500">Tente limpar a busca ou selecionar "Todas".</p>
     </div>
   </main>
 
   <!-- MODAL FICHA DA OBRA -->
   <div id="modalDetalhes" class="hidden fixed inset-0 bg-slate-950/75 backdrop-blur-sm z-40 flex items-center justify-center p-4" onclick="if(event.target===this) fecharModalDetalhes()">
     <div class="bg-white rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl border border-slate-200">
-      <div class="h-3 w-full bg-emerald-700"></div>
+      <div id="detalheFaixaTopo" class="h-3 w-full bg-emerald-800"></div>
       <div class="p-5 space-y-4">
         <div class="flex items-start justify-between gap-3">
           <div class="flex gap-3.5">
-            <img id="detalheCapa" src="" alt="Capa" class="w-20 h-28 object-cover rounded-xl border border-slate-200 shadow-sm bg-slate-100 flex-shrink-0">
+            <div id="wrapDetalheCapa3d" class="capa-3d-slot w-20 h-28 flex-shrink-0" data-capa-origem="Ficha da Obra">
+              <img id="detalheCapa" src="" alt="Capa" class="capa-3d-img border border-slate-200 bg-slate-100">
+            </div>
             <div class="space-y-1">
               <div class="flex flex-wrap items-center gap-1.5">
                 <span id="detalheNotacao" class="font-mono text-xs font-black px-2 py-0.5 rounded bg-slate-900 text-white"></span>
@@ -102,20 +241,27 @@
         </div>
 
         <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200/80 space-y-2.5 text-xs">
-          <div class="flex flex-wrap items-center gap-1.5">
-            <span class="font-bold text-slate-700">Ramo CDDir: </span>
-            <span id="detalheClasseBadge" class="inline-block font-bold px-2 py-0.5 rounded-full text-[11px] bg-emerald-100 text-emerald-900"></span>
-            <span id="detalheTomboBadge" class="hidden inline-block font-mono font-bold px-2 py-0.5 rounded-full text-[11px] bg-slate-200 text-slate-800"></span>
+          <div>
+            <span class="font-bold text-slate-700">Classe: </span>
+            <span id="detalheClasseBadge" class="inline-block font-bold px-2 py-0.5 rounded-full text-[11px]"></span>
           </div>
 
           <div class="space-y-1.5">
-            <span class="font-bold text-slate-700 block">Assuntos (clique para ver obras relacionadas):</span>
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-slate-700">Assuntos (clique para ver obras relacionadas):</span>
+            </div>
             <div id="detalheAssuntoTags" class="flex flex-wrap gap-1.5"></div>
           </div>
 
-          <div class="pt-1 border-t border-slate-200/60">
-            <span class="font-bold text-slate-700">Data de Registro: </span>
-            <span id="detalheData" class="text-slate-600 font-medium"></span>
+          <div class="pt-1 border-t border-slate-200/60 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span class="font-bold text-slate-700">Data de Registro: </span>
+              <span id="detalheData" class="text-slate-500"></span>
+            </div>
+            <div id="wrapDetalheTombo" class="hidden">
+              <span class="font-bold text-slate-700">Tombo: </span>
+              <span id="detalheTombo" class="font-mono font-semibold text-slate-700"></span>
+            </div>
           </div>
         </div>
 
@@ -126,33 +272,77 @@
     </div>
   </div>
 
-  <script>
-    const SPREADSHEET_ID = '1o0ZIgtgFI7uncf-dETXs4aSj71pEzMaHND4JmBqv39A';
-    const GVIZ_URL = `https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}/gviz/tq?tqx=out:json`;
+  <!-- PORTAL DE ZOOM FLUTUANTE AO PASSAR O CURSOR NAS CAPAS -->
+  <div id="capaHoverZoomPortal" aria-hidden="true">
+    <img id="capaHoverZoomImg" src="" alt="">
+    <div class="capa-zoom-brilho"></div>
+    <div id="capaHoverZoomLegenda" class="capa-zoom-legenda hidden"></div>
+  </div>
 
-    const CLASSES_CDDIR = {
-      '340': '340 • Direito Geral / Filosofia',
-      '341': '341 • Direito Público / Constitucional / Admin.',
-      '342': '342 • Direito Privado / Civil / Comercial',
-      '343': '343 • Direito Penal / Processo Penal',
-      '344': '344 • Direito do Trabalho / Previdenciário',
-      '345': '345 • Direito Processual Civil',
-      '346': '346 • Direito Tributário / Financeiro',
-      '347': '347 • Direito Internacional',
-      '348': '348 • Direito Canônico / Eclesiástico',
-      '349': '349 • Legislação / Códigos / Jurisprudência',
-      'OUTRAS': 'Outras Classes / Referência'
+  <!-- MODAL: CARTÃO FLUTUANTE AMPLIADO DA CAPA (CLIQUE / TOQUE) -->
+  <div id="modalCapaZoomFlutuante" onclick="if(event.target===this) fecharModalCapaAmpliada();" class="hidden fixed inset-0 z-[60] bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="relative flex flex-col items-center max-w-sm w-full gap-3 pointer-events-none">
+      <button type="button" onclick="fecharModalCapaAmpliada()" aria-label="Fechar visualização da capa" class="pointer-events-auto self-end w-9 h-9 rounded-full bg-white/95 hover:bg-white text-slate-900 font-black text-sm shadow-lg flex items-center justify-center transition">✕</button>
+      <div id="cartaoCapaAmpliada3d" class="pointer-events-auto capa-modal-cartao-3d relative w-64 sm:w-72 aspect-[3/4] rounded-2xl overflow-hidden bg-slate-900 border border-white/25">
+        <img id="imgCapaAmpliadaModal" src="" alt="Capa ampliada" class="w-full h-full object-cover select-none">
+        <div id="brilhoCapaAmpliadaModal" class="absolute inset-0 pointer-events-none" style="background: radial-gradient(circle at 30% 25%, rgba(255,255,255,0.28), transparent 60%);"></div>
+      </div>
+      <div id="infoCapaAmpliadaModal" class="pointer-events-auto bg-slate-900/90 border border-white/15 text-white px-4 py-2.5 rounded-2xl text-center shadow-xl max-w-xs w-full">
+        <p id="tituloCapaAmpliadaModal" class="text-xs font-black leading-snug line-clamp-2"></p>
+        <p id="subtituloCapaAmpliadaModal" class="text-[11px] text-slate-300 mt-0.5 truncate"></p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SPREADSHEET_ID = '1yrMk08BG04u7N_EFclhWrU8jZOfutpudNnfNXTJyCfc';
+    const GVIZ_URL = `https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}/gviz/tq?gid=0&tqx=out:json`;
+
+    const CDU_CLASSE_MAP = {
+      '0': { titulo: '0 • Generalidades', label: 'Ciência e Conhecimento, Informação e Documentação', bg: '#475569', badgeBg: '#f1f5f9', badgeText: '#334155', border: '#cbd5e1' },
+      '1': { titulo: '1 • Filosofia e Psicologia', label: 'Filosofia, Ética e Psicologia', bg: '#7e22ce', badgeBg: '#f3e8ff', badgeText: '#6b21a8', border: '#d8b4fe' },
+      '2': { titulo: '2 • Religião', label: 'Religião e Teologia', bg: '#b45309', badgeBg: '#fef3c7', badgeText: '#92400e', border: '#fcd34d' },
+      '3': { titulo: '3 • Ciências Sociais', label: 'Ciências Sociais, Direito, Educação e Economia', bg: '#1d4ed8', badgeBg: '#dbeafe', badgeText: '#1e40af', border: '#93c5fd' },
+      '4': { titulo: '4 • Vaga (CDU)', label: 'Classe Vaga na Classificação Decimal Universal', bg: '#64748b', badgeBg: '#f8fafc', badgeText: '#475569', border: '#e2e8f0' },
+      '5': { titulo: '5 • Ciências Exatas e Naturais', label: 'Matemática e Ciências Naturais', bg: '#0f766e', badgeBg: '#ccfbf1', badgeText: '#115e59', border: '#5eead4' },
+      '6': { titulo: '6 • Ciências Aplicadas', label: 'Medicina, Tecnologia e Administração', bg: '#15803d', badgeBg: '#dcfce7', badgeText: '#166534', border: '#86efac' },
+      '7': { titulo: '7 • Artes e Esportes', label: 'Artes, Arquitetura, Música e Recreação', bg: '#db2777', badgeBg: '#fce7f3', badgeText: '#9d174d', border: '#f9a8d4' },
+      '8': { titulo: '8 • Língua e Literatura', label: 'Língua, Linguística e Literatura', bg: '#dc2626', badgeBg: '#fee2e2', badgeText: '#991b1b', border: '#fca5a5' },
+      '9': { titulo: '9 • Geografia, Biografia e História', label: 'Geografia, Biografia e História', bg: '#78350f', badgeBg: '#ffedd5', badgeText: '#9a3412', border: '#fdba74' }
+    };
+
+    const FALLBACK_CLASSE = {
+      titulo: 'Geral • Acervo Dóris',
+      label: 'Classificação Decimal Universal (CDU)',
+      bg: '#065f46',
+      badgeBg: '#d1fae5',
+      badgeText: '#065f46',
+      border: '#6ee7b7'
     };
 
     let acervoCompleto = [];
     let acervoFiltrado = [];
     let classeFiltroAtiva = 'TODAS';
-    let vocabularioPalavras = new Map();
-    let vocabularioFrases = [];
 
-    function extrairClasseCDDir(notacaoRaw) {
-      const m = String(notacaoRaw || '').trim().match(/^(34[0-9])/);
-      return m ? m[1] : 'OUTRAS';
+    // Dicionários indexados da planilha para "Você quis dizer..."
+    let vocabularioPalavras = new Map(); // palavra_norm -> frequencia
+    let vocabularioFrases = [];          // [{ original, norm, freq }]
+
+    function escaparHtml(str) {
+      return String(str || '').replace(/[<>&"']/g, function (c) {
+        return { '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&#39;' }[c];
+      });
+    }
+
+    function extrairClassePrincipalCdu(notacao) {
+      const not = String(notacao || '').trim();
+      const matchPrincipal = not.match(/[0-9]/);
+      return matchPrincipal ? matchPrincipal[0] : '0';
+    }
+
+    function obterInfoClasse(classeKey) {
+      const chave = String(classeKey || '').trim();
+      return { chave: chave || '0', ...(CDU_CLASSE_MAP[chave] || FALLBACK_CLASSE) };
     }
 
     function limparCampoUnico(valor, tipo) {
@@ -163,28 +353,23 @@
       return v;
     }
 
-    function extrairUrlsCapa(urlRaw) {
+    function normalizarUrlCapa(urlRaw) {
       const u = String(urlRaw || '').trim();
-      if (!u || !u.startsWith('http')) return { primaria: '', secundaria: '' };
+      if (!u) return '';
       const matchId = u.match(/(?:\/d\/|id=)([a-zA-Z0-9_-]{20,})/);
-      if (matchId && matchId[1]) {
-        const id = matchId[1];
-        return {
-          primaria: `https://lh3.googleusercontent.com/d/${id}`,
-          secundaria: `https://drive.google.com/thumbnail?id=${id}&sz=w600`
-        };
-      }
-      return { primaria: u, secundaria: '' };
+      if (matchId && matchId[1]) return `https://lh3.googleusercontent.com/d/${matchId[1]}`;
+      return u;
     }
 
-    function gerarSvgCapaPlaceholder(notacao) {
-      const safeNotacao = (notacao || 'CDDir').replace(/[<>&"']/g, '');
+    function gerarSvgCapaPlaceholder(notacao, bgColor) {
+      const safeNotacao = (notacao || 'DÓRIS').replace(/[<>&"']/g, '');
+      const solidBg = bgColor.startsWith('linear-gradient') ? '#065f46' : bgColor;
       const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="320" viewBox="0 0 240 320">
         <rect width="240" height="320" fill="#f8fafc"/>
-        <rect width="28" height="320" fill="#047857"/>
+        <rect width="28" height="320" fill="${solidBg}"/>
         <rect x="48" y="44" width="164" height="232" rx="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="2"/>
         <text x="130" y="145" font-family="Arial, sans-serif" font-size="16" font-weight="bold" fill="#1e293b" text-anchor="middle">${safeNotacao}</text>
-        <text x="130" y="175" font-family="Arial, sans-serif" font-size="11" fill="#64748b" text-anchor="middle">ACERVO CDDir</text>
+        <text x="130" y="175" font-family="Arial, sans-serif" font-size="11" fill="#64748b" text-anchor="middle">ACERVO DÓRIS</text>
       </svg>`;
       return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
     }
@@ -221,14 +406,18 @@
           vocabularioPalavras.set(p, (vocabularioPalavras.get(p) || 0) + 1);
         });
 
+        // Indexa também os descritores de assunto completos
         if (item.assunto) {
           item.assunto.split(/[,;]+/).forEach(desc => {
             const limpo = desc.trim();
             const norm = normalizarBusca(limpo);
             if (norm.length >= 4) {
               const atual = mapaFrases.get(norm);
-              if (atual) atual.freq++;
-              else mapaFrases.set(norm, { original: limpo, norm, freq: 1 });
+              if (atual) {
+                atual.freq++;
+              } else {
+                mapaFrases.set(norm, { original: limpo, norm, freq: 1 });
+              }
             }
           });
         }
@@ -239,7 +428,8 @@
 
     function distanciaLevenshtein(a, b) {
       if (a === b) return 0;
-      const m = a.length, n = b.length;
+      const m = a.length;
+      const n = b.length;
       if (m === 0) return n;
       if (n === 0) return m;
 
@@ -250,7 +440,11 @@
       for (let i = 1; i <= m; i++) {
         for (let j = 1; j <= n; j++) {
           const custo = a[i - 1] === b[j - 1] ? 0 : 1;
-          dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + custo);
+          dp[i][j] = Math.min(
+            dp[i - 1][j] + 1,
+            dp[i][j - 1] + 1,
+            dp[i - 1][j - 1] + custo
+          );
         }
       }
       return dp[m][n];
@@ -269,21 +463,27 @@
       const queryNorm = normalizarBusca(queryRaw);
       if (!queryNorm || queryNorm.length < 4) return null;
 
+      // 1. Correção palavra por palavra baseada no vocabulário da planilha
       const tokens = queryNorm.split(/\s+/);
       let houveTroca = false;
 
       const tokensCorrigidos = tokens.map(token => {
         if (token.length < 4 || vocabularioPalavras.has(token)) return token;
+
         const maxDist = token.length <= 5 ? 1 : (token.length <= 9 ? 2 : 3);
-        let melhorPalavra = token, menorDist = maxDist + 1, maiorFreq = -1;
+        let melhorPalavra = token;
+        let menorDist = maxDist + 1;
+        let maiorFreq = -1;
 
         vocabularioPalavras.forEach((freq, candidata) => {
           if (Math.abs(candidata.length - token.length) > maxDist) return;
           const dist = distanciaLevenshtein(token, candidata);
-          if (dist <= maxDist && (dist < menorDist || (dist === menorDist && freq > maiorFreq))) {
-            menorDist = dist;
-            maiorFreq = freq;
-            melhorPalavra = candidata;
+          if (dist <= maxDist) {
+            if (dist < menorDist || (dist === menorDist && freq > maiorFreq)) {
+              menorDist = dist;
+              maiorFreq = freq;
+              melhorPalavra = candidata;
+            }
           }
         });
 
@@ -294,27 +494,36 @@
       if (houveTroca) {
         const fraseSugerida = tokensCorrigidos.join(' ');
         const qtd = contarMatchesGlobais(fraseSugerida);
-        if (qtd > 0) return { sugestao: fraseSugerida, total: qtd };
+        if (qtd > 0) {
+          return { sugestao: fraseSugerida, total: qtd };
+        }
       }
 
+      // 2. Fallback: comparação direta com descritores de assunto da planilha
       if (queryNorm.length <= 45) {
         const maxDistFrase = Math.max(2, Math.floor(queryNorm.length * 0.25));
-        let melhorFrase = null, menorDistFrase = maxDistFrase + 1, maiorFreqFrase = -1;
+        let melhorFrase = null;
+        let menorDistFrase = maxDistFrase + 1;
+        let maiorFreqFrase = -1;
 
         for (let i = 0; i < vocabularioFrases.length; i++) {
           const item = vocabularioFrases[i];
           if (Math.abs(item.norm.length - queryNorm.length) > maxDistFrase) continue;
           const dist = distanciaLevenshtein(queryNorm, item.norm);
-          if (dist > 0 && dist <= maxDistFrase && (dist < menorDistFrase || (dist === menorDistFrase && item.freq > maiorFreqFrase))) {
-            menorDistFrase = dist;
-            maiorFreqFrase = item.freq;
-            melhorFrase = item.original;
+          if (dist > 0 && dist <= maxDistFrase) {
+            if (dist < menorDistFrase || (dist === menorDistFrase && item.freq > maiorFreqFrase)) {
+              menorDistFrase = dist;
+              maiorFreqFrase = item.freq;
+              melhorFrase = item.original;
+            }
           }
         }
 
         if (melhorFrase) {
           const qtd = contarMatchesGlobais(normalizarBusca(melhorFrase));
-          if (qtd > 0) return { sugestao: melhorFrase, total: qtd };
+          if (qtd > 0) {
+            return { sugestao: melhorFrase, total: qtd };
+          }
         }
       }
 
@@ -331,11 +540,13 @@
         const resp = await fetch(`${GVIZ_URL}&_t=${Date.now()}`);
         const texto = await resp.text();
         const matchJson = texto.match(/google\.visualization\.Query\.setResponse\(([\s\S]*)\);?/);
-        if (!matchJson) throw new Error('Resposta inválida da planilha Google.');
+        if (!matchJson) throw new Error('Resposta inválida da planilha Google. Verifique se ela está compartilhada como pública (Leitor).');
 
         const dados = JSON.parse(matchJson[1]);
         const rows = (dados.table && dados.table.rows) ? dados.table.rows : [];
 
+        // Colunas da planilha (gid=0):
+        // [0] Código / Notação | [1] Exemplar | [2] Volume | [3] Título da Obra | [4] Autor / Organizador | [5] Assunto (Acervo) | [6] Capa | [7] Data de Registro | [8] Tombo
         const lista = [];
         rows.forEach((row, index) => {
           const notacao = extrairCelula(row, 0);
@@ -344,32 +555,38 @@
           const titulo = extrairCelula(row, 3);
           const autor = extrairCelula(row, 4);
           const assunto = extrairCelula(row, 5);
-          // Coluna G (índice 6): Capa_URL | Coluna H (índice 7): Data_Registro | Coluna I (índice 8): Tombo
-          const urlsCapa = extrairUrlsCapa(extrairCelula(row, 6));
+          const capa = normalizarUrlCapa(extrairCelula(row, 6));
           const dataRegistro = extrairCelula(row, 7);
           const tombo = extrairCelula(row, 8);
 
-          if (index === 0 && (titulo.toLowerCase() === 'título' || titulo.toLowerCase() === 'titulo' || notacao.toLowerCase().includes('notação'))) {
+          if (
+            index === 0 &&
+            (titulo.toLowerCase().includes('título') ||
+              titulo.toLowerCase().includes('titulo') ||
+              notacao.toLowerCase().includes('código') ||
+              notacao.toLowerCase().includes('notação') ||
+              notacao.toLowerCase().includes('notacao'))
+          ) {
             return;
           }
           if (!titulo && !notacao) return;
 
-          const classe = extrairClasseCDDir(notacao);
+          const classeCdu = extrairClassePrincipalCdu(notacao);
+          const infoClasse = obterInfoClasse(classeCdu);
 
           lista.push({
             id: `obra_${index + 2}`,
             notacao,
-            classe,
             exemplar,
             volume,
             titulo: titulo || 'Sem Título',
             autor: autor || 'Autor não informado',
             assunto,
-            capaPrimaria: urlsCapa.primaria,
-            capaSecundaria: urlsCapa.secundaria,
+            classeCdu,
+            capa,
             dataRegistro,
             tombo,
-            indiceBusca: normalizarBusca(`${notacao} ${titulo} ${autor} ${assunto} ${tombo}`)
+            indiceBusca: normalizarBusca(`${notacao} ${titulo} ${autor} ${assunto} ${tombo ? 'tombo ' + tombo : ''} classe ${classeCdu} ${infoClasse.label}`)
           });
         });
 
@@ -381,8 +598,8 @@
         console.error('Erro ao carregar planilha:', err);
         statusEl.innerHTML = `
           <p class="text-xs font-bold text-rose-700">Não foi possível carregar os dados da planilha.</p>
-          <p class="text-[11px] text-slate-500">${err.message}</p>
-          <button onclick="carregarAcervo()" class="mt-2 px-4 py-1.5 rounded-lg bg-emerald-700 text-white text-xs font-bold">Tentar Novamente</button>
+          <p class="text-[11px] text-slate-500">${escaparHtml(err.message)}</p>
+          <button onclick="carregarAcervo()" class="mt-2 px-4 py-1.5 rounded-lg bg-emerald-800 text-white text-xs font-bold">Tentar Novamente</button>
         `;
         return;
       } finally {
@@ -393,9 +610,11 @@
 
     function renderizarFiltrosClasse() {
       const container = document.getElementById('containerFiltrosClasse');
-      const contagem = {};
+      const contagemPorClasse = {};
+
       acervoCompleto.forEach(item => {
-        contagem[item.classe] = (contagem[item.classe] || 0) + 1;
+        const c = item.classeCdu || '0';
+        contagemPorClasse[c] = (contagemPorClasse[c] || 0) + 1;
       });
 
       const todasAtiva = classeFiltroAtiva === 'TODAS';
@@ -406,15 +625,16 @@
         </button>
       `;
 
-      Object.keys(CLASSES_CDDIR).forEach(clsKey => {
-        const qtd = contagem[clsKey] || 0;
-        if (clsKey === 'OUTRAS' && qtd === 0) return;
-        const ativa = classeFiltroAtiva === clsKey;
+      Object.keys(CDU_CLASSE_MAP).forEach(classeKey => {
+        const qtd = contagemPorClasse[classeKey] || 0;
+        const info = CDU_CLASSE_MAP[classeKey];
+        const ativa = classeFiltroAtiva === classeKey;
 
         html += `
-          <button type="button" onclick="filtrarPorClasse('${clsKey}')"
-            class="px-2.5 py-1 rounded-full text-[11px] font-bold border transition flex items-center gap-1 ${ativa ? 'ring-2 ring-offset-1 ring-emerald-800 bg-emerald-50 border-emerald-700 text-emerald-950 shadow-sm' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'}">
-            <span>${CLASSES_CDDIR[clsKey]}</span>
+          <button type="button" onclick="filtrarPorClasse('${classeKey}')" title="${escaparHtml(info.label)}"
+            class="px-2.5 py-1 rounded-full text-[11px] font-bold border transition flex items-center gap-1.5 ${ativa ? 'ring-2 ring-offset-1 ring-emerald-800 bg-white border-emerald-800 text-slate-900 shadow-sm' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'}">
+            <span class="w-2.5 h-2.5 rounded-full border border-black/20 flex-shrink-0" style="background-color: ${info.bg};"></span>
+            <span>${escaparHtml(info.titulo)}</span>
             <span class="text-[10px] opacity-70">(${qtd})</span>
           </button>
         `;
@@ -423,8 +643,8 @@
       container.innerHTML = html;
     }
 
-    function filtrarPorClasse(cls) {
-      classeFiltroAtiva = cls;
+    function filtrarPorClasse(classeKey) {
+      classeFiltroAtiva = classeKey;
       renderizarFiltrosClasse();
       aplicarFiltros();
     }
@@ -455,6 +675,7 @@
       const input = document.getElementById('campoBusca');
       input.value = assunto;
       aplicarFiltros();
+
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
@@ -464,11 +685,14 @@
       const ordenacao = document.getElementById('selectOrdenacao').value;
       const btnLimpar = document.getElementById('btnLimparBusca');
 
-      if (rawBusca.length > 0) btnLimpar.classList.remove('hidden');
-      else btnLimpar.classList.add('hidden');
+      if (rawBusca.length > 0) {
+        btnLimpar.classList.remove('hidden');
+      } else {
+        btnLimpar.classList.add('hidden');
+      }
 
       let filtrados = acervoCompleto.filter(item => {
-        if (classeFiltroAtiva !== 'TODAS' && item.classe !== classeFiltroAtiva) return false;
+        if (classeFiltroAtiva !== 'TODAS' && item.classeCdu !== classeFiltroAtiva) return false;
         if (!termo) return true;
         return item.indiceBusca.includes(termo);
       });
@@ -480,7 +704,7 @@
       } else if (ordenacao === 'AUTOR_ASC') {
         filtrados.sort((a, b) => a.autor.localeCompare(b.autor, 'pt-BR'));
       } else if (ordenacao === 'NOTACAO_ASC') {
-        filtrados.sort((a, b) => a.notacao.localeCompare(b.notacao, 'pt-BR'));
+        filtrados.sort((a, b) => a.notacao.localeCompare(b.notacao, 'pt-BR', { numeric: true }));
       }
 
       acervoFiltrado = filtrados;
@@ -499,11 +723,13 @@
         return;
       }
 
-      const qtdEmTodas = classeFiltroAtiva !== 'TODAS' ? contarMatchesGlobais(termoNorm) : 0;
-      if (qtdEmTodas > 0) {
+      // Caso A: O termo exato existe, mas em outra classe
+      const qtdEmTodasClasses = classeFiltroAtiva !== 'TODAS' ? contarMatchesGlobais(termoNorm) : 0;
+      if (qtdEmTodasClasses > 0) {
+        const infoClasseAtiva = obterInfoClasse(classeFiltroAtiva);
         banner.innerHTML = `
           <div class="flex items-center gap-2 text-amber-950">
-            <span>Nenhuma obra encontrada neste ramo, mas há <strong>${qtdEmTodas} obra(s)</strong> em outras classes CDDir.</span>
+            <span>Nenhuma obra encontrada na <strong>${escaparHtml(infoClasseAtiva.titulo)}</strong>, mas há <strong>${qtdEmTodasClasses} obra(s)</strong> em outras classes.</span>
           </div>
           <button type="button" onclick="filtrarPorClasse('TODAS')" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black transition">
             Mostrar em Todas as Classes
@@ -513,9 +739,10 @@
         return;
       }
 
+      // Caso B: Possível erro de digitação -> "Você quis dizer..."
       const correcao = sugerirCorrecaoBusca(rawBusca);
       if (correcao) {
-        const safeTexto = correcao.sugestao.replace(/[<>&"']/g, '');
+        const safeTexto = escaparHtml(correcao.sugestao);
         banner.innerHTML = `
           <div class="flex flex-wrap items-center gap-1.5 text-amber-950">
             <span class="font-semibold">Você quis dizer:</span>
@@ -524,7 +751,7 @@
             </button>
             <span class="text-[11px] text-amber-800 font-medium">(${correcao.total} ${correcao.total === 1 ? 'obra encontrada' : 'obras encontradas'})</span>
           </div>
-          <button type="button" onclick="aplicarSugestaoBusca('${safeTexto}')" class="px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold transition">
+          <button type="button" onclick="aplicarSugestaoBusca('${safeTexto}')" class="px-3 py-1.5 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white font-bold transition">
             Buscar sugestão →
           </button>
         `;
@@ -534,19 +761,6 @@
 
       banner.classList.add('hidden');
       banner.innerHTML = '';
-    }
-
-    function lidarErroImagemCapa(imgEl, urlSecundaria, urlPlaceholder) {
-      if (urlSecundaria && imgEl.src !== urlSecundaria) {
-        imgEl.onerror = function () {
-          this.onerror = null;
-          this.src = urlPlaceholder;
-        };
-        imgEl.src = urlSecundaria;
-      } else {
-        imgEl.onerror = null;
-        imgEl.src = urlPlaceholder;
-      }
     }
 
     function renderizarGrid() {
@@ -560,41 +774,43 @@
       }
 
       vazio.classList.add('hidden');
-      grid.innerHTML = acervoFiltrado.map(obra => {
-        const placeholder = gerarSvgCapaPlaceholder(obra.notacao);
-        const imgSrc = obra.capaPrimaria || placeholder;
-        const safeSec = (obra.capaSecundaria || '').replace(/'/g, '');
+      grid.innerHTML = acervoFiltrado.map((obra, idx) => {
+        const classeInfo = obterInfoClasse(obra.classeCdu);
+        const placeholder = gerarSvgCapaPlaceholder(obra.notacao, classeInfo.bg);
+        const imgSrc = obra.capa || placeholder;
+        const delayFlutuar = `-${((idx % 7) * 0.65).toFixed(2)}s`;
+        const subCapa = `${obra.notacao || 'CDU'} • ${classeInfo.titulo}${obra.autor ? ' — ' + obra.autor : ''}`;
 
         return `
           <article onclick="abrirModalDetalhes('${obra.id}')" class="bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-md hover:border-slate-300 transition overflow-hidden flex flex-col justify-between cursor-pointer group">
             <div>
-              <div class="h-2 w-full bg-emerald-700"></div>
+              <div class="h-2 w-full" style="background-color: ${classeInfo.bg};"></div>
               <div class="p-3.5 flex gap-3">
-                <div class="w-16 h-24 rounded-lg overflow-hidden border border-slate-200 bg-slate-100 flex-shrink-0">
-                  <img src="${imgSrc}" onerror="lidarErroImagemCapa(this, '${safeSec}', '${placeholder}')" alt="${obra.titulo}" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
+                <div class="capa-3d-slot w-16 h-24 flex-shrink-0" data-capa-titulo="${escaparHtml(obra.titulo)}" data-capa-subtitulo="${escaparHtml(subCapa)}">
+                  <img src="${escaparHtml(imgSrc)}" onerror="this.onerror=null;this.src='${placeholder}'" alt="${escaparHtml(obra.titulo)}" loading="lazy" style="animation-delay:${delayFlutuar};" class="capa-3d-img border border-slate-200 bg-slate-100">
                 </div>
 
                 <div class="flex-1 min-w-0 space-y-1">
                   <div class="flex flex-wrap items-center gap-1">
                     <span class="font-mono text-[11px] font-black px-1.5 py-0.5 rounded bg-slate-900 text-white">
-                      ${obra.notacao || 'S/N'}
+                      ${escaparHtml(obra.notacao || 'S/N')}
                     </span>
-                    ${obra.exemplar ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-900">${obra.exemplar}</span>` : ''}
-                    ${obra.volume ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-900">${obra.volume}</span>` : ''}
+                    ${obra.exemplar ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-900">${escaparHtml(obra.exemplar)}</span>` : ''}
+                    ${obra.volume ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-900">${escaparHtml(obra.volume)}</span>` : ''}
                   </div>
 
                   <h2 class="text-xs font-extrabold text-slate-900 line-clamp-2 group-hover:text-emerald-800 leading-snug">
-                    ${obra.titulo}
+                    ${escaparHtml(obra.titulo)}
                   </h2>
 
-                  <p class="text-[11px] text-slate-600 font-medium truncate">${obra.autor}</p>
+                  <p class="text-[11px] text-slate-600 font-medium truncate">${escaparHtml(obra.autor)}</p>
                 </div>
               </div>
             </div>
 
             <div class="px-3.5 py-2 bg-slate-50 border-t border-slate-100 flex items-center justify-between gap-2">
-              <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-900 border border-emerald-200 truncate">
-                ${CLASSES_CDDIR[obra.classe] || obra.classe}
+              <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full border truncate" style="background-color: ${classeInfo.badgeBg}; color: ${classeInfo.badgeText}; border-color: ${classeInfo.border};" title="${escaparHtml(classeInfo.label)}">
+                ${escaparHtml(classeInfo.titulo)}
               </span>
               <span class="text-[11px] font-bold text-slate-500 group-hover:text-emerald-800 flex-shrink-0">
                 Ver ficha →
@@ -609,12 +825,20 @@
       const obra = acervoCompleto.find(o => o.id === id);
       if (!obra) return;
 
-      const placeholder = gerarSvgCapaPlaceholder(obra.notacao);
+      const classeInfo = obterInfoClasse(obra.classeCdu);
+      const placeholder = gerarSvgCapaPlaceholder(obra.notacao, classeInfo.bg);
+
+      document.getElementById('detalheFaixaTopo').style.background = classeInfo.bg;
+
       const img = document.getElementById('detalheCapa');
-      img.onerror = function () {
-        lidarErroImagemCapa(this, obra.capaSecundaria, placeholder);
-      };
-      img.src = obra.capaPrimaria || placeholder;
+      img.src = obra.capa || placeholder;
+      img.onerror = function() { this.onerror = null; this.src = placeholder; };
+
+      const wrapCapa3d = document.getElementById('wrapDetalheCapa3d');
+      if (wrapCapa3d) {
+        wrapCapa3d.dataset.capaTitulo = obra.titulo || 'Capa da Obra';
+        wrapCapa3d.dataset.capaSubtitulo = `${obra.notacao || 'CDU'} • ${classeInfo.titulo}${obra.autor ? ' — ' + obra.autor : ''}`;
+      }
 
       document.getElementById('detalheNotacao').innerText = obra.notacao || 'SEM NOTAÇÃO';
 
@@ -637,16 +861,22 @@
       document.getElementById('detalheTitulo').innerText = obra.titulo;
       document.getElementById('detalheAutor').innerText = obra.autor;
       document.getElementById('detalheData').innerText = obra.dataRegistro || 'Não registrada';
-      document.getElementById('detalheClasseBadge').innerText = CLASSES_CDDIR[obra.classe] || obra.classe;
 
-      const tomboBadge = document.getElementById('detalheTomboBadge');
+      const wrapTombo = document.getElementById('wrapDetalheTombo');
+      const elTombo = document.getElementById('detalheTombo');
       if (obra.tombo) {
-        tomboBadge.innerText = `Tombo: ${obra.tombo}`;
-        tomboBadge.classList.remove('hidden');
+        elTombo.innerText = obra.tombo;
+        wrapTombo.classList.remove('hidden');
       } else {
-        tomboBadge.classList.add('hidden');
+        wrapTombo.classList.add('hidden');
       }
 
+      const classeBadge = document.getElementById('detalheClasseBadge');
+      classeBadge.innerText = `${classeInfo.titulo} — ${classeInfo.label}`;
+      classeBadge.style.backgroundColor = classeInfo.badgeBg;
+      classeBadge.style.color = classeInfo.badgeText;
+
+      // Renderiza cada assunto como tag clicável
       const containerTags = document.getElementById('detalheAssuntoTags');
       const tags = String(obra.assunto || '')
         .split(/[,;]+/)
@@ -655,11 +885,11 @@
 
       if (tags.length > 0) {
         containerTags.innerHTML = tags.map(tag => {
-          const safeLabel = tag.replace(/[<>&"']/g, '');
+          const safeLabel = escaparHtml(tag);
           const encoded = encodeURIComponent(tag);
           return `
             <button type="button" data-assunto="${encoded}" onclick="filtrarPorAssuntoTag(this)"
-              class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white hover:bg-emerald-700 text-slate-700 hover:text-white border border-slate-300 hover:border-emerald-700 text-[11px] font-bold transition cursor-pointer">
+              class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white hover:bg-emerald-800 text-slate-700 hover:text-white border border-slate-300 hover:border-emerald-800 text-[11px] font-bold shadow-2xs transition cursor-pointer">
               <span>#</span>
               <span>${safeLabel}</span>
             </button>
@@ -675,6 +905,184 @@
     function fecharModalDetalhes() {
       document.getElementById('modalDetalhes').classList.add('hidden');
     }
+
+    // =========================================================================
+    // EFEITO 3D FLUTUANTE + ZOOM MAGNÉTICO DE APROXIMAÇÃO NAS CAPAS
+    // =========================================================================
+    let slotCapaHoverAtual = null;
+
+    function obterDadosSlotCapa(slot) {
+      if (!slot) return null;
+      const img = slot.querySelector('img');
+      if (!img || !img.src || img.classList.contains('hidden')) return null;
+      return {
+        src: img.src,
+        titulo: slot.dataset.capaTitulo || slot.dataset.capaOrigem || 'Capa da Obra',
+        subtitulo: slot.dataset.capaSubtitulo || ''
+      };
+    }
+
+    function atualizarPosicaoEInclinacaoZoomHover(slot, clientX, clientY) {
+      const portal = document.getElementById('capaHoverZoomPortal');
+      if (!portal || !slot) return;
+      const rect = slot.getBoundingClientRect();
+      const relX = Math.max(0, Math.min(1, (clientX - rect.left) / Math.max(1, rect.width)));
+      const relY = Math.max(0, Math.min(1, (clientY - rect.top) / Math.max(1, rect.height)));
+
+      const rotY = ((relX - 0.5) * 26).toFixed(2);
+      const rotX = ((0.5 - relY) * 24).toFixed(2);
+
+      const pw = 164;
+      const ph = 226;
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      let left = cx - pw / 2 + (relX - 0.5) * 18;
+      let top = cy - ph / 2 + (relY - 0.5) * 18;
+
+      const margem = 12;
+      left = Math.max(margem, Math.min(window.innerWidth - pw - margem, left));
+      top = Math.max(margem, Math.min(window.innerHeight - ph - margem, top));
+
+      portal.style.left = Math.round(left) + 'px';
+      portal.style.top = Math.round(top) + 'px';
+      portal.style.setProperty('--mx', Math.round(relX * 100) + '%');
+      portal.style.setProperty('--my', Math.round(relY * 100) + '%');
+      portal.style.transform = `perspective(760px) scale(1) rotateX(${rotX}deg) rotateY(${rotY}deg) translateZ(24px)`;
+
+      const thumbImg = slot.querySelector('.capa-3d-img');
+      if (thumbImg) {
+        thumbImg.style.transform = `perspective(420px) rotateX(${(rotX * 0.55).toFixed(2)}deg) rotateY(${(rotY * 0.55).toFixed(2)}deg) translateY(-3px) scale(1.08)`;
+      }
+    }
+
+    function ocultarZoomHoverCapa() {
+      const portal = document.getElementById('capaHoverZoomPortal');
+      if (portal) {
+        portal.classList.remove('ativo');
+        portal.style.transform = 'perspective(760px) scale(0.42) translateY(10px)';
+      }
+      if (slotCapaHoverAtual) {
+        const thumbImg = slotCapaHoverAtual.querySelector('.capa-3d-img');
+        if (thumbImg) thumbImg.style.transform = '';
+        slotCapaHoverAtual = null;
+      }
+    }
+
+    function abrirModalCapaAmpliada(dados) {
+      if (!dados || !dados.src) return;
+      ocultarZoomHoverCapa();
+      const modal = document.getElementById('modalCapaZoomFlutuante');
+      const img = document.getElementById('imgCapaAmpliadaModal');
+      const tit = document.getElementById('tituloCapaAmpliadaModal');
+      const sub = document.getElementById('subtituloCapaAmpliadaModal');
+      const infoBox = document.getElementById('infoCapaAmpliadaModal');
+      const cartao = document.getElementById('cartaoCapaAmpliada3d');
+
+      img.src = dados.src;
+      tit.innerText = dados.titulo || 'Capa da Obra';
+      sub.innerText = dados.subtitulo || 'Toque fora ou pressione ESC para fechar';
+      infoBox.classList.remove('hidden');
+
+      cartao.classList.remove('interagindo');
+      cartao.style.transform = '';
+      modal.classList.remove('hidden');
+    }
+
+    function fecharModalCapaAmpliada() {
+      const modal = document.getElementById('modalCapaZoomFlutuante');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    (function configurarInteracoesCapas3D() {
+      document.addEventListener('pointerover', function (e) {
+        if (e.pointerType && e.pointerType !== 'mouse') return;
+        const slot = e.target.closest ? e.target.closest('.capa-3d-slot') : null;
+        if (!slot || slot === slotCapaHoverAtual) return;
+        const dados = obterDadosSlotCapa(slot);
+        if (!dados) return;
+
+        slotCapaHoverAtual = slot;
+        const portal = document.getElementById('capaHoverZoomPortal');
+        const imgPortal = document.getElementById('capaHoverZoomImg');
+        const legPortal = document.getElementById('capaHoverZoomLegenda');
+
+        imgPortal.src = dados.src;
+        if (dados.titulo) {
+          legPortal.innerText = dados.titulo;
+          legPortal.classList.remove('hidden');
+        } else {
+          legPortal.classList.add('hidden');
+        }
+
+        atualizarPosicaoEInclinacaoZoomHover(slot, e.clientX, e.clientY);
+        requestAnimationFrame(function () {
+          if (slotCapaHoverAtual === slot) portal.classList.add('ativo');
+        });
+      });
+
+      document.addEventListener('pointermove', function (e) {
+        if (!slotCapaHoverAtual) return;
+        if (e.pointerType && e.pointerType !== 'mouse') return;
+        const aindaDentro = e.target.closest ? e.target.closest('.capa-3d-slot') : null;
+        if (aindaDentro !== slotCapaHoverAtual) {
+          ocultarZoomHoverCapa();
+          return;
+        }
+        atualizarPosicaoEInclinacaoZoomHover(slotCapaHoverAtual, e.clientX, e.clientY);
+      });
+
+      document.addEventListener('pointerout', function (e) {
+        if (!slotCapaHoverAtual) return;
+        const rel = e.relatedTarget && e.relatedTarget.closest ? e.relatedTarget.closest('.capa-3d-slot') : null;
+        if (rel !== slotCapaHoverAtual) {
+          ocultarZoomHoverCapa();
+        }
+      });
+
+      window.addEventListener('scroll', ocultarZoomHoverCapa, true);
+
+      document.addEventListener('click', function (e) {
+        const slot = e.target.closest ? e.target.closest('.capa-3d-slot') : null;
+        if (!slot) return;
+        const dados = obterDadosSlotCapa(slot);
+        if (!dados) return;
+        e.preventDefault();
+        e.stopPropagation();
+        abrirModalCapaAmpliada(dados);
+      });
+
+      const cartao = document.getElementById('cartaoCapaAmpliada3d');
+      const brilho = document.getElementById('brilhoCapaAmpliadaModal');
+      if (cartao) {
+        cartao.addEventListener('pointermove', function (e) {
+          const r = cartao.getBoundingClientRect();
+          const rx = Math.max(0, Math.min(1, (e.clientX - r.left) / Math.max(1, r.width)));
+          const ry = Math.max(0, Math.min(1, (e.clientY - r.top) / Math.max(1, r.height)));
+          const rotY = ((rx - 0.5) * 22).toFixed(2);
+          const rotX = ((0.5 - ry) * 20).toFixed(2);
+          cartao.classList.add('interagindo');
+          cartao.style.transform = `perspective(900px) rotateX(${rotX}deg) rotateY(${rotY}deg) scale(1.03)`;
+          if (brilho) {
+            brilho.style.background = `radial-gradient(circle at ${Math.round(rx * 100)}% ${Math.round(ry * 100)}%, rgba(255,255,255,0.34), transparent 62%)`;
+          }
+        });
+        cartao.addEventListener('pointerleave', function () {
+          cartao.classList.remove('interagindo');
+          cartao.style.transform = '';
+        });
+      }
+
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') {
+          const modalCapa = document.getElementById('modalCapaZoomFlutuante');
+          if (modalCapa && !modalCapa.classList.contains('hidden')) {
+            fecharModalCapaAmpliada();
+          } else {
+            fecharModalDetalhes();
+          }
+        }
+      });
+    })();
 
     document.addEventListener('DOMContentLoaded', carregarAcervo);
   </script>
