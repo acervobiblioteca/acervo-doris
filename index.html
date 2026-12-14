@@ -152,7 +152,7 @@
         </div>
         <div>
           <h1 class="text-base sm:text-lg font-black tracking-tight leading-tight">Acervo Bibliográfico — Dóris</h1>
-          <p class="text-[11px] text-emerald-100/90 font-medium">Consulta ao Catálogo • Classificação Decimal Universal (CDU)</p>
+          <p class="text-[11px] text-emerald-100/90 font-medium">Consulta ao Catálogo • Biblioteca Dóris</p>
         </div>
       </div>
 
@@ -171,7 +171,7 @@
         <!-- Campo de Busca -->
         <div class="md:col-span-8 relative">
           <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
-          <input type="text" id="campoBusca" oninput="aplicarFiltros()" placeholder="Buscar por título, autor, notação (ex: 821.134.3), tombo ou assunto..." class="w-full pl-10 pr-9 py-2.5 text-xs rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-800 focus:border-transparent">
+          <input type="text" id="campoBusca" oninput="aplicarFiltros()" placeholder="Buscar por título, autor, notação, tombo ou assunto..." class="w-full pl-10 pr-9 py-2.5 text-xs rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-800 focus:border-transparent">
           <button type="button" id="btnLimparBusca" onclick="limparCampoBusca()" title="Limpar busca" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 font-bold text-xs">
             ✕
           </button>
@@ -191,7 +191,7 @@
       <!-- Pílulas de Filtro por Classe Principal -->
       <div class="pt-2 border-t border-slate-100">
         <div class="flex items-center justify-between mb-2">
-          <span class="text-[11px] font-extrabold text-slate-600 uppercase tracking-wider">Filtrar por Classe Principal (CDU):</span>
+          <span class="text-[11px] font-extrabold text-slate-600 uppercase tracking-wider">Filtrar por Classe Principal:</span>
           <span id="resumoContagem" class="text-[11px] font-bold text-slate-500">Carregando acervo...</span>
         </div>
         <div id="containerFiltrosClasse" class="flex flex-wrap gap-1.5"></div>
@@ -212,7 +212,7 @@
 
     <!-- ESTADO VAZIO -->
     <div id="estadoVazio" class="hidden bg-white p-10 rounded-2xl border border-slate-200 text-center space-y-2">
-      <p class="text-sm font-bold text-slate-700">Nenhuma obra encontrada com esses filtros.</p>
+      <p id="tituloEstadoVazio" class="text-sm font-bold text-slate-700">Nenhuma obra encontrada com esses filtros.</p>
       <p id="textoAuxiliarVazio" class="text-xs text-slate-500">Tente limpar a busca ou selecionar "Todas".</p>
     </div>
   </main>
@@ -295,15 +295,15 @@
   </div>
 
   <script>
-    const SPREADSHEET_ID = '1yrMk08BG04u7N_EFclhWrU8jZOfutpudNnfNXTJyCfc';
+    const SPREADSHEET_ID = '1o0ZIgtgFI7uncf-dETXs4aSj71pEzMaHND4JmBqv39A';
     const GVIZ_URL = `https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}/gviz/tq?gid=0&tqx=out:json`;
 
-    const CDU_CLASSE_MAP = {
+    const CLASSE_MAP = {
       '0': { titulo: '0 • Generalidades', label: 'Ciência e Conhecimento, Informação e Documentação', bg: '#475569', badgeBg: '#f1f5f9', badgeText: '#334155', border: '#cbd5e1' },
       '1': { titulo: '1 • Filosofia e Psicologia', label: 'Filosofia, Ética e Psicologia', bg: '#7e22ce', badgeBg: '#f3e8ff', badgeText: '#6b21a8', border: '#d8b4fe' },
       '2': { titulo: '2 • Religião', label: 'Religião e Teologia', bg: '#b45309', badgeBg: '#fef3c7', badgeText: '#92400e', border: '#fcd34d' },
       '3': { titulo: '3 • Ciências Sociais', label: 'Ciências Sociais, Direito, Educação e Economia', bg: '#1d4ed8', badgeBg: '#dbeafe', badgeText: '#1e40af', border: '#93c5fd' },
-      '4': { titulo: '4 • Vaga (CDU)', label: 'Classe Vaga na Classificação Decimal Universal', bg: '#64748b', badgeBg: '#f8fafc', badgeText: '#475569', border: '#e2e8f0' },
+      '4': { titulo: '4 • Línguas / Vaga', label: 'Linguagem e Línguas (CDD) / Vaga (CDU)', bg: '#0891b2', badgeBg: '#cffafe', badgeText: '#155e75', border: '#67e8f9' },
       '5': { titulo: '5 • Ciências Exatas e Naturais', label: 'Matemática e Ciências Naturais', bg: '#0f766e', badgeBg: '#ccfbf1', badgeText: '#115e59', border: '#5eead4' },
       '6': { titulo: '6 • Ciências Aplicadas', label: 'Medicina, Tecnologia e Administração', bg: '#15803d', badgeBg: '#dcfce7', badgeText: '#166534', border: '#86efac' },
       '7': { titulo: '7 • Artes e Esportes', label: 'Artes, Arquitetura, Música e Recreação', bg: '#db2777', badgeBg: '#fce7f3', badgeText: '#9d174d', border: '#f9a8d4' },
@@ -313,7 +313,7 @@
 
     const FALLBACK_CLASSE = {
       titulo: 'Geral • Acervo Dóris',
-      label: 'Classificação Decimal Universal (CDU)',
+      label: 'Biblioteca Dóris',
       bg: '#065f46',
       badgeBg: '#d1fae5',
       badgeText: '#065f46',
@@ -334,15 +334,16 @@
       });
     }
 
-    function extrairClassePrincipalCdu(notacao) {
+    function extrairClassePrincipal(notacao) {
       const not = String(notacao || '').trim();
-      const matchPrincipal = not.match(/[0-9]/);
-      return matchPrincipal ? matchPrincipal[0] : '0';
+      const semAuxiliarInicial = not.replace(/^(\([^)]*\)|"[^"]*"|=[^\s]+|\+|\/)+/, '').trim();
+      const matchPrincipal = semAuxiliarInicial.match(/[0-9]/) || not.match(/[0-9]/);
+      return matchPrincipal ? matchPrincipal[0] : 'GERAL';
     }
 
     function obterInfoClasse(classeKey) {
       const chave = String(classeKey || '').trim();
-      return { chave: chave || '0', ...(CDU_CLASSE_MAP[chave] || FALLBACK_CLASSE) };
+      return { chave: chave || 'GERAL', ...(CLASSE_MAP[chave] || FALLBACK_CLASSE) };
     }
 
     function limparCampoUnico(valor, tipo) {
@@ -545,7 +546,7 @@
         const dados = JSON.parse(matchJson[1]);
         const rows = (dados.table && dados.table.rows) ? dados.table.rows : [];
 
-        // Colunas da planilha (gid=0):
+        // Colunas exatas da planilha "Biblioteca Dóris" (gid=0):
         // [0] Código / Notação | [1] Exemplar | [2] Volume | [3] Título da Obra | [4] Autor / Organizador | [5] Assunto (Acervo) | [6] Capa | [7] Data de Registro | [8] Tombo
         const lista = [];
         rows.forEach((row, index) => {
@@ -571,7 +572,7 @@
           }
           if (!titulo && !notacao) return;
 
-          const classeCdu = extrairClassePrincipalCdu(notacao);
+          const classeCdu = extrairClassePrincipal(notacao);
           const infoClasse = obterInfoClasse(classeCdu);
 
           lista.push({
@@ -613,7 +614,7 @@
       const contagemPorClasse = {};
 
       acervoCompleto.forEach(item => {
-        const c = item.classeCdu || '0';
+        const c = item.classeCdu || 'GERAL';
         contagemPorClasse[c] = (contagemPorClasse[c] || 0) + 1;
       });
 
@@ -625,9 +626,11 @@
         </button>
       `;
 
-      Object.keys(CDU_CLASSE_MAP).forEach(classeKey => {
+      Object.keys(CLASSE_MAP).forEach(classeKey => {
         const qtd = contagemPorClasse[classeKey] || 0;
-        const info = CDU_CLASSE_MAP[classeKey];
+        if (classeKey === '4' && qtd === 0) return;
+
+        const info = CLASSE_MAP[classeKey];
         const ativa = classeFiltroAtiva === classeKey;
 
         html += `
@@ -766,9 +769,18 @@
     function renderizarGrid() {
       const grid = document.getElementById('gridAcervo');
       const vazio = document.getElementById('estadoVazio');
+      const tituloVazio = document.getElementById('tituloEstadoVazio');
+      const textoAuxVazio = document.getElementById('textoAuxiliarVazio');
 
       if (acervoFiltrado.length === 0) {
         grid.innerHTML = '';
+        if (acervoCompleto.length === 0) {
+          tituloVazio.innerText = 'O catálogo da Biblioteca Dóris ainda está vazio.';
+          textoAuxVazio.innerText = 'Assim que as obras forem catalogadas na planilha, elas aparecerão aqui automaticamente.';
+        } else {
+          tituloVazio.innerText = 'Nenhuma obra encontrada com esses filtros.';
+          textoAuxVazio.innerText = 'Tente limpar a busca ou selecionar "Todas".';
+        }
         vazio.classList.remove('hidden');
         return;
       }
@@ -779,7 +791,7 @@
         const placeholder = gerarSvgCapaPlaceholder(obra.notacao, classeInfo.bg);
         const imgSrc = obra.capa || placeholder;
         const delayFlutuar = `-${((idx % 7) * 0.65).toFixed(2)}s`;
-        const subCapa = `${obra.notacao || 'CDU'} • ${classeInfo.titulo}${obra.autor ? ' — ' + obra.autor : ''}`;
+        const subCapa = `${obra.notacao || 'DÓRIS'} • ${classeInfo.titulo}${obra.autor ? ' — ' + obra.autor : ''}`;
 
         return `
           <article onclick="abrirModalDetalhes('${obra.id}')" class="bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-md hover:border-slate-300 transition overflow-hidden flex flex-col justify-between cursor-pointer group">
@@ -837,7 +849,7 @@
       const wrapCapa3d = document.getElementById('wrapDetalheCapa3d');
       if (wrapCapa3d) {
         wrapCapa3d.dataset.capaTitulo = obra.titulo || 'Capa da Obra';
-        wrapCapa3d.dataset.capaSubtitulo = `${obra.notacao || 'CDU'} • ${classeInfo.titulo}${obra.autor ? ' — ' + obra.autor : ''}`;
+        wrapCapa3d.dataset.capaSubtitulo = `${obra.notacao || 'DÓRIS'} • ${classeInfo.titulo}${obra.autor ? ' — ' + obra.autor : ''}`;
       }
 
       document.getElementById('detalheNotacao').innerText = obra.notacao || 'SEM NOTAÇÃO';
